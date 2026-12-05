@@ -1,0 +1,46 @@
+表面网格重建 v0.2.3 验证记录
+日期：2026-12-05
+
+本版范围
+支持没有 U 位移场的合成 ODB（按 Py / dT 汇总的分类结果库），以及由这类 ODB 导出的、
+状态块缺少 Step Time 或写成 not set 的 EPS。
+没有改动配准、三维遮挡、模板复用与 EPS 写出的核心算法；普通 EPS 的严格校验路径保持不变。
+
+判定规则
+- 有 Increment … Step Time 标注：仍按步、增量、时间容差匹配帧，行为与 v0.2.2 一致。
+- 无 Step Time：用 EPS 的 Step 行（去掉逗号后的步描述）定位分析步；单帧步直接取该帧，
+  多帧步要求显式帧编号，否则报错，不猜测。
+- 无变形倍率，或值为 not set / 空 / n/a：按未变形 1:1 读取，报告写
+  deformation.source = "assumed-undeformed (EPS has no Deformation Scale Factor)"。
+- 帧内无 U：位移按零读入，报告写 displacements_source = "absent-U->zeros"。
+- EPS 画变形图而 ODB 无 U 时，配准残差超阈值即拒绝，不生成结果。
+
+公开自动测试
+Windows x64，完整包内 Python 3.12 + NumPy / SciPy / Shapely。
+Python unittest 共 97 项：96 项通过，1 项因缺少私有几何数据按预期跳过。
+（新增 test_not_set_annotation_is_absent_not_malformed，并把空串从“非法标注”移到“视为缺失”。）
+Node 前端 mock 共 46 项通过，含“JSX 必须以 UTF-8 with BOM 交付”检查。mock 不等于 Illustrator 真机操作。
+
+真实文件验证（私有数据，不随发布包分发）
+环境：Abaqus 2024（Windows 11），ODB 为 SDV1_DT250_by_Py.odb（23 个分析步，每步 1 帧，
+帧描述为空，仅含 SDV1，无 U 场）；EPS 为 Abaqus/Viewer 直接导出的原始矢量 EPS，
+imageSize=SIZE_ON_SCREEN、imageFormat=VECTOR、resolution=DPI_1200、shadingQuality=EXTRA_FINE。
+  1) SDV1_DT250_by_Py_SDV1_stepTime_200.eps，空缓存：24.5 秒完成；
+     匹配 1443 个节点，替换 6923 条黑线，生成 1919 条可见边；
+     配准 RMS 0.000264 pt，最大 0.000516 pt（阈值 0.003 / 0.01 pt）。
+  2) stepTime_0.eps：17.6 秒；stepTime_110.eps：20.2 秒；指标同上，残差相同。
+     这两份 EPS 的状态块为 "Deformation Scale Factor: not set"。
+  3) 模板模式复用新生成的 .meshcache.json：9.6 秒完成，未打开 ODB。
+  4) 用 v0.2.3 完整包（runtime + _deps）在空缓存下重跑 stepTime_110.eps：31.4 秒完成，
+     输出文件名与报告 version 均为 0.2.3。
+  5) Ghostscript 10.06 以 140 dpi 渲染原 EPS 与重建 EPS 对照：
+     平均通道差 0.115/255，差异 >30 的像素占 0.15%，集中在黑色网格线的抗锯齿边缘。
+  6) 版本门：用 version 0.2.2 的 request.json 调用 v0.2.3 后端，返回
+     "不支持的任务版本或处理模式"，未改动任何文件。
+
+环境及限制
+- 本轮未重新进行 Illustrator 原生 UI 导入；结论来自 mock 测试与既有 29.6.1 记录。
+- 合成 ODB 缺少 U，因此只能重建未变形几何；要出变形图必须在 ODB 中写入 U，
+  或改用各计算工况 run 目录里的真实 ODB。
+- 大变形、投影折叠、特殊视角以及模板复用的限制仍按 README 所列。
+- 结果目录无写权限、磁盘满等错误不会被当作成功。

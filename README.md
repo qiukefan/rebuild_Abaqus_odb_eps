@@ -1,6 +1,6 @@
 # Abaqus EPS 表面网格重建
 
-**Surface Mesh Rebuild v0.2.2** — 为 Adobe Illustrator 中打开的 Abaqus EPS 重建可见表面网格，减少彩色云图遮挡网格造成的断线，避免把底部隐藏网格一起置顶。
+**Surface Mesh Rebuild v0.2.3** — 为 Adobe Illustrator 中打开的 Abaqus EPS 重建可见表面网格，减少彩色云图遮挡网格造成的断线，避免把底部隐藏网格一起置顶。
 
 Reconstruct visible surface mesh lines in Abaqus EPS exports using the corresponding ODB or a verified reusable model template. A Windows Illustrator JSX front end calls a Python geometry backend; the original contour artwork and annotations are retained.
 
@@ -10,14 +10,14 @@ Reconstruct visible surface mesh lines in Abaqus EPS exports using the correspon
 
 普通用户请到 **[Releases](https://github.com/qiukefan/rebuild_Abaqus_odb_eps/releases)** 下载维护者上传的完整运行包。GitHub 自动生成的 **Source code (zip)** 只含源码，不含 Python 环境。若尚无完整运行包，可按下方“从源码运行”配置环境。
 
-1. 完整解压运行包，保留 `SurfaceMeshRebuild_v0.2.2.jsx` 与 `v0.2.2` 文件夹的相对位置。
+1. 完整解压运行包，保留 `SurfaceMeshRebuild_v0.2.3.jsx` 与 `v0.2.3` 文件夹的相对位置。
 2. 在 Illustrator 打开 **由 Abaqus 直接导出的原始 EPS**。
-3. 选择 **文件 → 脚本 → 其他脚本**，运行 `SurfaceMeshRebuild_v0.2.2.jsx`。
+3. 选择 **文件 → 脚本 → 其他脚本**，运行 `SurfaceMeshRebuild_v0.2.3.jsx`。
 4. 数据来源选择 **选择 ODB 并重建**，选择当前 EPS 对应的 ODB。
 5. 点击 **重建并打开副本**。分析步和帧编号通常留空，程序自动匹配。
 6. 完成后关闭脚本窗口，查看新文档，并按需要另存为 AI。
 
-**不要用 Illustrator 保存覆盖原始 EPS。** 重保存会改变 PostScript 结构。已有编辑请另存保留，再打开原始 Abaqus EPS 重建。更多操作见 [使用说明](表面网格重建_v0.2.2_使用说明.txt)。
+**不要用 Illustrator 保存覆盖原始 EPS。** 重保存会改变 PostScript 结构。已有编辑请另存保留，再打开原始 Abaqus EPS 重建。更多操作见 [使用说明](表面网格重建_v0.2.3_使用说明.txt)。
 
 ## 两种工作方式
 
@@ -27,6 +27,17 @@ Reconstruct visible surface mesh lines in Abaqus EPS exports using the correspon
 | 模型模板重建 | 当前 EPS + `.meshcache.json` | 复用网格连接关系，从当前 EPS 恢复当前节点位置，重新校验表面和可见性；无需读取 ODB。 |
 
 程序保留彩色云图、色标和文字，替换经过配准的黑色网格线。它不重新运行有限元分析，也不根据变量名重新计算云图。
+
+## v0.2.3：支持没有 U 位移场的合成 ODB
+
+针对 `SDV1_*_by_Py.odb` 这类由脚本合成的分类结果库（每步一帧、帧描述为空、只有标量场、没有 U），Abaqus 打印的 EPS 状态块会缺少 `Step Time` 和 `Deformation Scale Factor` 两行，原版直接拒绝。v0.2.3 按以下规则放宽，并在报告中留痕：
+
+- 没有 `Increment … Step Time` 行：用 EPS 的 `Step:` 行定位分析步；该步只有一帧时无需填帧编号，多帧时须在“帧编号”指定。
+- 没有 `Deformation Scale Factor` 行，或写的是 `not set`：按**未变形 1:1** 重建（该 ODB 本来就没有位移，Abaqus 画的也是未变形网格）。
+- 帧内没有 `U` 场：位移按零读入，报告写 `displacements_source: "absent-U->zeros"`。
+- `Step: Py200, dT = 250 K, Py = 200.0 MPa` 会自动截成 `Py200` 与 ODB 步名比对。
+
+有 `Step Time` 与倍率标注的正常 EPS 行为不变，仍严格核对步、增量、时间与倍率。若 EPS 实际画的是变形图而 ODB 缺少 U，配准残差会超阈值并被拒绝，不会静默生成错误几何。
 
 ## v0.2.2：修复 Windows 进度文件冲突
 
@@ -55,17 +66,17 @@ ODB 模式另有模型与帧缓存：相同模型共享原始拓扑，不同 ODB
 
 ## 支持范围
 
-| 项目 | v0.2.2 |
+| 项目 | v0.2.3 |
 | --- | --- |
 | 操作系统 | Windows 64 位 |
 | Illustrator | v0.2.0 曾在 29.6.1 实机验证；本版未重做原生 UI 导入 |
 | ODB 读取 | 需要兼容 ODB 的 Abaqus；已使用 Abaqus 2024 验证 |
-| EPS | 原始 Abaqus 单视图矢量 EPS，带可识别的分析步、时间和变形缩放信息 |
+| EPS | 原始 Abaqus 单视图矢量 EPS，带可识别的分析步；Step Time 与变形倍率标注可选 |
 | 网格 | 单个实例，C3D20 / C3D20R 实体外表面 |
-| 变形与投影 | 变形变量 U；EPS 中明确的统一或 X/Y/Z 分方向变形倍率；透视视图，且配准必须通过 |
+| 变形与投影 | 变形变量 U 可选（缺失时按未变形 1:1）；EPS 中的统一或 X/Y/Z 分方向倍率优先；透视视图，且配准必须通过 |
 | 模板复用 | 同模型、同视角、投影变化较小；遮挡与覆盖须可验证 |
 
-包内相机参数只是候选视角，每份 EPS 都重新配准。其他视角可在 Abaqus 恢复 EPS 导出视图后运行 [相机导出辅助脚本](v0.2.2/ExportCurrentView_v0.2.2.py)，再在 Illustrator 脚本高级设置中选择该 JSON。
+包内相机参数只是候选视角，每份 EPS 都重新配准。其他视角可在 Abaqus 恢复 EPS 导出视图后运行 [相机导出辅助脚本](v0.2.3/ExportCurrentView_v0.2.3.py)，再在 Illustrator 脚本高级设置中选择该 JSON。
 
 操作路径：Abaqus **File → Run Script** → 上述辅助脚本 → 保存到新 JSON 文件；Illustrator 勾选 **高级设置**，在 **相机 JSON** 填写完整路径（不加引号）。辅助脚本记录当前视口，请保持与 EPS 导出时一致的视图。名为 `camera.json` 或 `view.json` 且与 EPS / ODB 同目录时也会自动查找。
 
@@ -73,10 +84,10 @@ ODB 模式另有模型与帧缓存：相同模型共享原始拓扑，不同 ODB
 
 ## 输出与进度
 
-- 默认在源 EPS 旁的 `SurfaceMeshRebuild_v0.2.2` 文件夹生成新的 EPS 和 JSON 校验报告。
+- 默认在源 EPS 旁的 `SurfaceMeshRebuild_v0.2.3` 文件夹生成新的 EPS 和 JSON 校验报告。
 - 在新 Illustrator 文档打开结果，不覆盖原 EPS / ODB，不自动保存为 AI。
 - 提供阶段进度、计时及取消；Abaqus 首次读取与 Illustrator 最终导入可能需要等待。
-- 设置与默认缓存位于 Windows 用户数据目录的 `SurfaceMeshRebuild/v0.2.2`；模板路径显示在窗口中。
+- 设置与默认缓存位于 Windows 用户数据目录的 `SurfaceMeshRebuild/v0.2.3`；模板路径显示在窗口中。
 - 报告、缓存及日志可能包含文件路径和模型信息，反馈问题前请检查需要公开的内容。
 
 ## 从源码运行
@@ -94,20 +105,20 @@ py -3.12 -m venv .venv
 
 如果找不到 Abaqus，在“Abaqus 命令”填写启动器路径，例如 `C:\ABAQUS\2024\Commands\abaqus.bat`。Abaqus 自带 Python 只负责 ODB 提取，不要把它填入几何后端 Python 路径。
 
-`requirements.txt` 指定兼容范围，不是二进制发布包的逐字节重现锁文件；实测版本见 [验证记录](v0.2.2/验证记录_v0.2.2.txt)。
+`requirements.txt` 指定兼容范围，不是二进制发布包的逐字节重现锁文件；实测版本见 [验证记录](v0.2.3/验证记录_v0.2.3.txt)。
 
 ## 测试
 
 无需 Abaqus 或 Illustrator 的公共自动测试：
 
 ```powershell
-.\.venv\Scripts\python.exe -m unittest discover -s v0.2.2/tests -p "test_*.py" -v
-node test-surface-mesh-v0.2.2.cjs
+.\.venv\Scripts\python.exe -m unittest discover -s v0.2.3/tests -p "test_*.py" -v
+node test-surface-mesh-v0.2.3.cjs
 ```
 
 前端 mock 测试需要 Node.js 18 或更新版本。Windows 进程取消测试仅在 Windows 执行。真实 EPS 的几何对照项在没有私有测试数据时跳过；自动测试不等于真实宿主验证。
 
-v0.2.0 已使用同一模型的两份实际工况文件验证 ODB 重建、双向模板复用及 Illustrator 导入，首次完整 ODB 重建实测约 42 秒、直接模板计算约 2 秒。v0.2.1 新增统一与分方向变形倍率回归，v0.2.2 修复进度文件并发读写；当前版本的实测结果、误差及限制见 [验证记录](v0.2.2/验证记录_v0.2.2.txt)。耗时依机器与文件变化，真实模型数据不随源码发布。
+v0.2.0 已使用同一模型的两份实际工况文件验证 ODB 重建、双向模板复用及 Illustrator 导入，首次完整 ODB 重建实测约 42 秒、直接模板计算约 2 秒。v0.2.1 新增统一与分方向变形倍率回归，v0.2.2 修复进度文件并发读写，v0.2.3 支持无 U 位移场的合成 ODB（按未变形 1:1）；当前版本的实测结果、误差及限制见 [验证记录](v0.2.3/验证记录_v0.2.3.txt)。耗时依机器与文件变化，真实模型数据不随源码发布。
 
 ## 构建完整运行包
 
@@ -115,20 +126,20 @@ v0.2.0 已使用同一模型的两份实际工况文件验证 ODB 重建、双�
 
 ```powershell
 py -3.12 -m pip install --only-binary=:all: --target .build/deps -r requirements.txt
-py -3.12 v0.2.2/build_portable_runtime.py --python-root "C:\Python312" --deps-root ".build\deps"
-py -3.12 v0.2.2/build_release.py
+py -3.12 v0.2.3/build_portable_runtime.py --python-root "C:\Python312" --deps-root ".build\deps"
+py -3.12 v0.2.3/build_release.py
 ```
 
-将 `C:\Python312` 改为实际安装目录。构建工具拒绝覆盖已有 `runtime` / `_deps`，重新构建请使用干净的源码检出目录。输出为根目录的 `SurfaceMeshRebuild-v0.2.2-windows-x64.zip`，用于 Releases，不提交进 Git 历史。
+将 `C:\Python312` 改为实际安装目录。构建工具拒绝覆盖已有 `runtime` / `_deps`，重新构建请使用干净的源码检出目录。输出为根目录的 `SurfaceMeshRebuild-v0.2.3-windows-x64.zip`，用于 Releases，不提交进 Git 历史。
 
 ## 目录
 
 ```text
-SurfaceMeshRebuild_v0.2.2.jsx  Illustrator 界面与后台任务入口
-v0.2.2/backend/               EPS、ODB 缓存、配准、遮挡及模板重建
-v0.2.2/resources/             需要实际配准验证的相机候选
-v0.2.2/tests/                 公共单元测试
-v0.2.2/launch_job.vbs         Windows 隐藏启动器
+SurfaceMeshRebuild_v0.2.3.jsx  Illustrator 界面与后台任务入口
+v0.2.3/backend/               EPS、ODB 缓存、配准、遮挡及模板重建
+v0.2.3/resources/             需要实际配准验证的相机候选
+v0.2.3/tests/                 公共单元测试
+v0.2.3/launch_job.vbs         Windows 隐藏启动器
 docs/                        发布步骤与版本说明
 ```
 ## 效果

@@ -1,5 +1,20 @@
 # 更新记录
 
+## v0.2.3
+
+- 支持没有 `U` 位移场的合成 ODB（如按 Py / dT 汇总的 SDV1 分类库）：帧内无 U 时位移按零读入，按未变形 1:1 重建，报告写入 `displacements_source: "absent-U->zeros"`。
+- EPS 缺少 `Increment … Step Time` 行（合成 ODB 的帧描述为空，状态块只打印空括号）时，改用 `Step:` 行定位分析步；单帧步无需帧编号，多帧步要求显式帧编号。
+- `Deformation Scale Factor: not set`（以及空值、`n/a`）视为“无标注”而不是格式错误；`Deformed Var: not set` 不再被当作变形变量。
+- `Step: Py200, dT = 250 K, Py = 200.0 MPa` 自动截成 `Py200` 与 ODB 步名比对。
+- 模板 schema 升为 `surface-mesh-template-0.2.3`，同时继续接受 v0.2.0 / v0.2.1 / v0.2.2 模板；请求版本号改为 `0.2.3`，JSX、输出目录与报告版本号同步。
+- 有 Step Time 与变形倍率标注的普通 EPS 行为不变，仍严格核对步、增量、时间与倍率。
+
+## 两点间距面板 v1.0.2
+
+- 修复两条未编组路径上的锚点无法读取的问题：之前只接受 `GroupItem`，现在把独立 `PathItem` 当作可整体移动的对象，复合路径按整个 `CompoundPathItem` 移动。
+- 同一个组内的两个锚点仍拒绝移动，但错误信息改为说明“移动该组会同时移动 A”，并给出分别编组或改用独立路径的处理方式。
+- 面板文案、移动对象下拉框标签与版本号同步更新；新增未编组路径和同组拒绝的原生回归测试。
+
 ## v0.2.2
 
 - 修复 Windows 上 Illustrator 读取进度时，后台替换 `status.json` 遇到短暂文件占用，触发 `WinError 5` 并中止重建的问题。
