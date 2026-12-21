@@ -1,5 +1,10 @@
 # 更新记录
 
+## v0.2.4
+
+- ODB 模式按共享节点和投影位置校正短折线，支持双向路径，保留 0.003 pt 校验阈值。
+- JSON 新增 `validation.cornerRepairs`。节点配准成功但黑线校验失败时提示路径编号。
+
 ## v0.2.3
 
 - 支持没有 `U` 位移场的合成 ODB（如按 Py / dT 汇总的 SDV1 分类库）：帧内无 U 时位移按零读入，按未变形 1:1 重建，报告写入 `displacements_source: "absent-U->zeros"`。

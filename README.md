@@ -1,6 +1,6 @@
 # Abaqus EPS 表面网格重建
 
-**Surface Mesh Rebuild v0.2.3** — 为 Adobe Illustrator 中打开的 Abaqus EPS 重建可见表面网格，减少彩色云图遮挡网格造成的断线，避免把底部隐藏网格一起置顶。
+**Surface Mesh Rebuild v0.2.4** — 为 Adobe Illustrator 中打开的 Abaqus EPS 重建可见表面网格，减少彩色云图遮挡网格造成的断线，避免把底部隐藏网格一起置顶。
 
 Reconstruct visible surface mesh lines in Abaqus EPS exports using the corresponding ODB or a verified reusable model template. A Windows Illustrator JSX front end calls a Python geometry backend; the original contour artwork and annotations are retained.
 
@@ -10,14 +10,14 @@ Reconstruct visible surface mesh lines in Abaqus EPS exports using the correspon
 
 普通用户请到 **[Releases](https://github.com/qiukefan/rebuild_Abaqus_odb_eps/releases)** 下载维护者上传的完整运行包。GitHub 自动生成的 **Source code (zip)** 只含源码，不含 Python 环境。若尚无完整运行包，可按下方“从源码运行”配置环境。
 
-1. 完整解压运行包，保留 `SurfaceMeshRebuild_v0.2.3.jsx` 与 `v0.2.3` 文件夹的相对位置。
+1. 完整解压运行包，保留 `SurfaceMeshRebuild_v0.2.4.jsx` 与 `v0.2.4` 文件夹的相对位置。
 2. 在 Illustrator 打开 **由 Abaqus 直接导出的原始 EPS**。
-3. 选择 **文件 → 脚本 → 其他脚本**，运行 `SurfaceMeshRebuild_v0.2.3.jsx`。
+3. 选择 **文件 → 脚本 → 其他脚本**，运行 `SurfaceMeshRebuild_v0.2.4.jsx`。
 4. 数据来源选择 **选择 ODB 并重建**，选择当前 EPS 对应的 ODB。
 5. 点击 **重建并打开副本**。分析步和帧编号通常留空，程序自动匹配。
 6. 完成后关闭脚本窗口，查看新文档，并按需要另存为 AI。
 
-**不要用 Illustrator 保存覆盖原始 EPS。** 重保存会改变 PostScript 结构。已有编辑请另存保留，再打开原始 Abaqus EPS 重建。更多操作见 [使用说明](表面网格重建_v0.2.3_使用说明.txt)。
+**不要用 Illustrator 保存覆盖原始 EPS。** 重保存会改变 PostScript 结构。已有编辑请另存保留，再打开原始 Abaqus EPS 重建。更多操作见 [使用说明](表面网格重建_v0.2.4_使用说明.txt)。
 
 ## 两种工作方式
 
@@ -27,6 +27,15 @@ Reconstruct visible surface mesh lines in Abaqus EPS exports using the correspon
 | 模型模板重建 | 当前 EPS + `.meshcache.json` | 复用网格连接关系，从当前 EPS 恢复当前节点位置，重新校验表面和可见性；无需读取 ODB。 |
 
 程序保留彩色云图、色标和文字，替换经过配准的黑色网格线。它不重新运行有限元分析，也不根据变量名重新计算云图。
+
+## v0.2.4 异常折线自动校正
+
+在“选择 ODB 并重建”模式下自动运行，无需填写节点号或打开额外开关。程序从当前帧的单元连接关系和相机投影识别共同节点，支持正向和反向绘制的折线。
+
+- 仅处理单个开放子路径中恰有一段超差的情况。相邻短段须从真实投影节点附近出发，两条网格半边须共用一个节点。短段长度和端点校正距离均不得超过 0.06 pt。
+- 校正后的线段必须唯一匹配原网格半边，残差仍须在 0.003 pt 以内。普通线段不放宽容差。图例、文字和受保护的路径不参与校正。
+- 结果 EPS 旁的 JSON 报告中，`validation.cornerRepairs` 为空数组表示未触发校正。有记录时，`blackStrokeIndex` 和 `segmentIndex` 标识路径与线段，`nodeLabel` 为实际节点号，`shiftPt` 为端点移动距离，`originalResidualPt` 和 `correctedResidualPt` 为校正前后的残差，单位均为 pt。
+- 免 ODB 模板模式缺少当前帧的三维节点证据，不执行此校正。升级后请用对应 ODB 重新生成 v0.2.4 模板。若仍有未通过校验的网格路径，程序停止输出，请核对原始 EPS、对应帧和相机。
 
 ## v0.2.3：支持没有 U 位移场的合成 ODB
 
@@ -66,7 +75,7 @@ ODB 模式另有模型与帧缓存：相同模型共享原始拓扑，不同 ODB
 
 ## 支持范围
 
-| 项目 | v0.2.3 |
+| 项目 | v0.2.4 |
 | --- | --- |
 | 操作系统 | Windows 64 位 |
 | Illustrator | v0.2.0 曾在 29.6.1 实机验证；本版未重做原生 UI 导入 |
@@ -76,7 +85,7 @@ ODB 模式另有模型与帧缓存：相同模型共享原始拓扑，不同 ODB
 | 变形与投影 | 变形变量 U 可选（缺失时按未变形 1:1）；EPS 中的统一或 X/Y/Z 分方向倍率优先；透视视图，且配准必须通过 |
 | 模板复用 | 同模型、同视角、投影变化较小；遮挡与覆盖须可验证 |
 
-包内相机参数只是候选视角，每份 EPS 都重新配准。其他视角可在 Abaqus 恢复 EPS 导出视图后运行 [相机导出辅助脚本](v0.2.3/ExportCurrentView_v0.2.3.py)，再在 Illustrator 脚本高级设置中选择该 JSON。
+包内相机参数只是候选视角，每份 EPS 都重新配准。其他视角可在 Abaqus 恢复 EPS 导出视图后运行 [相机导出辅助脚本](v0.2.4/ExportCurrentView_v0.2.4.py)，再在 Illustrator 脚本高级设置中选择该 JSON。
 
 操作路径：Abaqus **File → Run Script** → 上述辅助脚本 → 保存到新 JSON 文件；Illustrator 勾选 **高级设置**，在 **相机 JSON** 填写完整路径（不加引号）。辅助脚本记录当前视口，请保持与 EPS 导出时一致的视图。名为 `camera.json` 或 `view.json` 且与 EPS / ODB 同目录时也会自动查找。
 
@@ -84,10 +93,10 @@ ODB 模式另有模型与帧缓存：相同模型共享原始拓扑，不同 ODB
 
 ## 输出与进度
 
-- 默认在源 EPS 旁的 `SurfaceMeshRebuild_v0.2.3` 文件夹生成新的 EPS 和 JSON 校验报告。
+- 默认在源 EPS 旁的 `SurfaceMeshRebuild_v0.2.4` 文件夹生成新的 EPS 和 JSON 校验报告。
 - 在新 Illustrator 文档打开结果，不覆盖原 EPS / ODB，不自动保存为 AI。
 - 提供阶段进度、计时及取消；Abaqus 首次读取与 Illustrator 最终导入可能需要等待。
-- 设置与默认缓存位于 Windows 用户数据目录的 `SurfaceMeshRebuild/v0.2.3`；模板路径显示在窗口中。
+- 设置与默认缓存位于 Windows 用户数据目录的 `SurfaceMeshRebuild/v0.2.4`；模板路径显示在窗口中。
 - 报告、缓存及日志可能包含文件路径和模型信息，反馈问题前请检查需要公开的内容。
 
 ## 从源码运行
@@ -105,20 +114,20 @@ py -3.12 -m venv .venv
 
 如果找不到 Abaqus，在“Abaqus 命令”填写启动器路径，例如 `C:\ABAQUS\2024\Commands\abaqus.bat`。Abaqus 自带 Python 只负责 ODB 提取，不要把它填入几何后端 Python 路径。
 
-`requirements.txt` 指定兼容范围，不是二进制发布包的逐字节重现锁文件；实测版本见 [验证记录](v0.2.3/验证记录_v0.2.3.txt)。
+`requirements.txt` 指定兼容范围，不是二进制发布包的逐字节重现锁文件；实测版本见 [验证记录](v0.2.4/验证记录_v0.2.4.txt)。
 
 ## 测试
 
 无需 Abaqus 或 Illustrator 的公共自动测试：
 
 ```powershell
-.\.venv\Scripts\python.exe -m unittest discover -s v0.2.3/tests -p "test_*.py" -v
-node test-surface-mesh-v0.2.3.cjs
+.\.venv\Scripts\python.exe -m unittest discover -s v0.2.4/tests -p "test_*.py" -v
+node test-surface-mesh-v0.2.4.cjs
 ```
 
 前端 mock 测试需要 Node.js 18 或更新版本。Windows 进程取消测试仅在 Windows 执行。真实 EPS 的几何对照项在没有私有测试数据时跳过；自动测试不等于真实宿主验证。
 
-v0.2.0 已使用同一模型的两份实际工况文件验证 ODB 重建、双向模板复用及 Illustrator 导入，首次完整 ODB 重建实测约 42 秒、直接模板计算约 2 秒。v0.2.1 新增统一与分方向变形倍率回归，v0.2.2 修复进度文件并发读写，v0.2.3 支持无 U 位移场的合成 ODB（按未变形 1:1）；当前版本的实测结果、误差及限制见 [验证记录](v0.2.3/验证记录_v0.2.3.txt)。耗时依机器与文件变化，真实模型数据不随源码发布。
+v0.2.0 已使用同一模型的两份实际工况文件验证 ODB 重建、双向模板复用及 Illustrator 导入，首次完整 ODB 重建实测约 42 秒、直接模板计算约 2 秒。v0.2.1 新增统一与分方向变形倍率回归，v0.2.2 修复进度文件并发读写，v0.2.3 支持无 U 位移场的合成 ODB（按未变形 1:1）；当前版本的实测结果、误差及限制见 [验证记录](v0.2.4/验证记录_v0.2.4.txt)。耗时依机器与文件变化，真实模型数据不随源码发布。
 
 ## 构建完整运行包
 
@@ -126,20 +135,20 @@ v0.2.0 已使用同一模型的两份实际工况文件验证 ODB 重建、双�
 
 ```powershell
 py -3.12 -m pip install --only-binary=:all: --target .build/deps -r requirements.txt
-py -3.12 v0.2.3/build_portable_runtime.py --python-root "C:\Python312" --deps-root ".build\deps"
-py -3.12 v0.2.3/build_release.py
+py -3.12 v0.2.4/build_portable_runtime.py --python-root "C:\Python312" --deps-root ".build\deps"
+py -3.12 v0.2.4/build_release.py
 ```
 
-将 `C:\Python312` 改为实际安装目录。构建工具拒绝覆盖已有 `runtime` / `_deps`，重新构建请使用干净的源码检出目录。输出为根目录的 `SurfaceMeshRebuild-v0.2.3-windows-x64.zip`，用于 Releases，不提交进 Git 历史。
+将 `C:\Python312` 改为实际安装目录。构建工具拒绝覆盖已有 `runtime` / `_deps`，重新构建请使用干净的源码检出目录。输出为根目录的 `SurfaceMeshRebuild-v0.2.4-windows-x64.zip`，用于 Releases，不提交进 Git 历史。
 
 ## 目录
 
 ```text
-SurfaceMeshRebuild_v0.2.3.jsx  Illustrator 界面与后台任务入口
-v0.2.3/backend/               EPS、ODB 缓存、配准、遮挡及模板重建
-v0.2.3/resources/             需要实际配准验证的相机候选
-v0.2.3/tests/                 公共单元测试
-v0.2.3/launch_job.vbs         Windows 隐藏启动器
+SurfaceMeshRebuild_v0.2.4.jsx  Illustrator 界面与后台任务入口
+v0.2.4/backend/               EPS、ODB 缓存、配准、遮挡及模板重建
+v0.2.4/resources/             需要实际配准验证的相机候选
+v0.2.4/tests/                 公共单元测试
+v0.2.4/launch_job.vbs         Windows 隐藏启动器
 docs/                        发布步骤与版本说明
 ```
 ## 效果
